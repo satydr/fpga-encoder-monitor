@@ -81,11 +81,8 @@
 ├── pc_host/                           # PC 端上位机（Python）
 │   ├── uart_monitor.py                # 收数 / 解析 / 实时绘图 / 记录
 │   └── fpga_config.py                 # 阈值在线下发、远程清报警
-├── 提交材料/                           # 设计报告（Word/PDF）、海报、代码包、照片、视频脚本
-├── 技术报告.md                        # 13 章技术报告（1.8 万字）
-├── progress.md                        # 开发日志
-├── BOM.md                             # 物料清单
-└── *.tcl / *.bat                      # JTAG 烧录与 SPI Flash 固化脚本
+└── 提交材料/                           # 设计报告（Word/PDF）、13 章技术报告.md、海报、代码包、
+                                       # 照片、视频脚本、BOM.md、progress.md、JTAG/Flash 脚本
 ```
 
 > 说明：仓库用 `.gitignore` 排除了 Vivado 的 `.cache / .hw / .sim / .ip_user_files / .runs` 中间产物（约 3.7 GB），只保留源码、约束、比特流与文档。
