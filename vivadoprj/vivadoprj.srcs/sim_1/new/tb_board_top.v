@@ -9,11 +9,12 @@
 //
 //  测试点：
 //    TP1  上电复位：por_cnt 数满 65536 拍（约 655 us）后 rst 释放
-//    TP2  自检信号源：rpm_filtered 收敛到 600（十六进制 0x258）
-//    TP3  数码管组1：位选扫过时依次送出 "0" "2" "5" "8" 的段码
+//    TP2  自检信号源：rpm_filtered 收敛到 600（十进制）
+//    TP3  数码管组1：十进制显示，位选 K1->K4 依次送出 "0" "6" "0" "0" 的段码
 //    TP4  UART：抓到完整 11 字节帧，帧内 rpm 与顶层 rpm_filtered 一致
 //    TP5  OLED：I2C 总线上出现传输（初始化 + 显存刷新）
 //    TP6  LED：bit5=1（自检源），bit4/3/2 无报警；bit7:6=state 会变，不判定
+//    TP7  蜂鸣器：自检源 600 < 上电默认阈值 700，buzzer=0（实时超速才响）
 //
 //  ⚠️ 为了让仿真能在可接受时间内跑完，本 tb 用 defparam 把 OLED 的上电等待
 //     和 I2C 分频改小了。I2C 的真实 100 kHz 时序由 tb_i2c / tb_oled 单独覆盖，
@@ -36,6 +37,7 @@ wire        uart_tx;
 reg         uart_rx = 1'b1;   // 模拟上位机不发言，rx 保持空闲高
 wire        oled_scl;
 wire        oled_sda;
+wire        buzzer;
 
 board_top uut (
     .sys_clk (sys_clk),
@@ -53,7 +55,8 @@ board_top uut (
     .uart_tx (uart_tx),
     .uart_rx (uart_rx),
     .oled_scl(oled_scl),
-    .oled_sda(oled_sda)
+    .oled_sda(oled_sda),
+    .buzzer  (buzzer)
 );
 
 pullup(oled_sda);
@@ -78,11 +81,11 @@ always #5 sys_clk = ~sys_clk;                 // 100 MHz
 reg [7:0] seg_cap  [0:3];      // 组1（转速）
 reg [7:0] seg_cap0 [0:3];      // 组0（位置）
 always @(posedge sys_clk) begin
-    case (dig1)                               // dsel = 4'b0001 << pos
-        4'b0001: seg_cap[0] <= seg1;          // pos=0 -> val[3:0]  个位
-        4'b0010: seg_cap[1] <= seg1;          // pos=1 -> val[7:4]  十位
-        4'b0100: seg_cap[2] <= seg1;          // pos=2 -> val[11:8] 百位
-        4'b1000: seg_cap[3] <= seg1;          // pos=3 -> val[15:12]千位
+    case (dig1)                               // dsel = 4'b0001 << pos；K1=最高位
+        4'b0001: seg_cap[0] <= seg1;          // pos=0 -> K1 -> disp[15:12] 千位
+        4'b0010: seg_cap[1] <= seg1;          // pos=1 -> K2 -> disp[11:8]  百位
+        4'b0100: seg_cap[2] <= seg1;          // pos=2 -> K3 -> disp[7:4]   十位
+        4'b1000: seg_cap[3] <= seg1;          // pos=3 -> K4 -> disp[3:0]   个位
     endcase
     case (dig0)
         4'b0001: seg_cap0[0] <= seg0;
@@ -196,12 +199,11 @@ initial begin
     // 让数码管扫完一整轮（4 位 x 50000 拍 = 2 ms）
     #3_000_000;
 
-    // ---- TP3 数码管组1 应显示 0258（600 转/分）----
-    // 采集顺序是 个位->千位，所以正确结果是 7f 6d 5b 3f = 8,5,2,0
-    // ⚠️ 屏幕上到底读成 "0258" 还是 "8520"，取决于 K1 是最左还是最右那一位
-    $display("TP3 SEG   : group1 seg = %h %h %h %h  (个位->千位)",
+    // ---- TP3 数码管组1 应显示十进制 0600（600 转/分）----
+    // 采集顺序是 千位->个位（K1->K4），正确结果是 3f 7d 3f 3f = 0,6,0,0
+    $display("TP3 SEG   : group1 seg = %h %h %h %h  (千位->个位)",
              seg_cap[0], seg_cap[1], seg_cap[2], seg_cap[3]);
-    $display("TP3 SEG   : expect      = 7f 6d 5b 3f  (= 8 5 2 0, 即 0x258)");
+    $display("TP3 SEG   : expect      = 3f 7d 3f 3f  (= 0 6 0 0, 即十进制 600)");
     $display("TP3 SEG   : group0 seg = %h %h %h %h  (position, 一直在变)",
              seg_cap0[0], seg_cap0[1], seg_cap0[2], seg_cap0[3]);
 
@@ -217,6 +219,13 @@ initial begin
     else
         $display("TP6 FAIL  : led=%b (bit5=selftest bit4=err bit3=pulseloss bit2=overspeed)",
                  led[7:0]);
+
+    // ---- TP7 蜂鸣器：自检源 600 < 默认阈值 700，实时超速判据不成立 ----
+    $display("TP7 BUZZER: buzzer = %b (expect 0; 600 < speed_limit 700)", buzzer);
+    if (buzzer == 1'b0)
+        $display("TP7 PASS  : buzzer silent below threshold");
+    else
+        $display("TP7 FAIL  : buzzer asserted with rpm=600");
 
     // ---- TP5 OLED ----
     // 每次刷屏 = 2 次传输（7 字节窗口设置 + 1026 字节显存）。

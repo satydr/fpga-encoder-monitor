@@ -37,6 +37,10 @@ set_property -dict {PACKAGE_PIN E15   IOSTANDARD LVCMOS33 PULLUP TRUE} [get_port
 set_property -dict {PACKAGE_PIN E16   IOSTANDARD LVCMOS33} [get_ports oled_scl]   ;# J5-18
 set_property -dict {PACKAGE_PIN D15   IOSTANDARD LVCMOS33} [get_ports oled_sda]   ;# J5-19
 
+# ---------------------------------------------------------------- 蜂鸣器（J5-20，纯数字 IO）
+# 高电平驱动 NPN 三极管导通；只接控制极，蜂鸣器电流不走 FPGA 引脚
+set_property -dict {PACKAGE_PIN C15   IOSTANDARD LVCMOS33} [get_ports buzzer]     ;# J5-20
+
 # ---------------------------------------------------------------- LED0~LED15（高电平点亮）
 set_property -dict {PACKAGE_PIN F6    IOSTANDARD LVCMOS33} [get_ports {led[0]}]
 set_property -dict {PACKAGE_PIN G4    IOSTANDARD LVCMOS33} [get_ports {led[1]}]
@@ -103,3 +107,4 @@ set_false_path -to   [get_ports uart_tx]
 set_false_path -from [get_ports uart_rx]
 set_false_path -to   [get_ports {oled_scl oled_sda}]
 set_false_path -from [get_ports oled_sda]
+set_false_path -to   [get_ports buzzer]

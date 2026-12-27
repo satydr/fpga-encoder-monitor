@@ -1,12 +1,15 @@
 // OLED 显示驱动：SSD1306（128x64，I2C），只画转速波形
 // 显存放在 FPGA 内部（1 KB），采用"扫描式"画点：每来一个采样点画一列，走到 127 回到 0 列覆盖
+// 波形以屏幕正中（y=32）为零位：dir=0 正转往上偏，dir=1 反转往下偏；
+// rpm 0~1000 对应 0~31 行偏移（rr >> 5，零 DSP），满量程正好到顶/到底
 module oled_ssd1306 #(
     parameter BOOT_CYCLES = 24'd10_000_000,   // 上电等待：100 ms @100 MHz
     parameter GAP_CYCLES  = 24'd2_000_000     // 两屏之间的间隔：20 ms
 )(
     input  wire        clk,
     input  wire        rst,
-    input  wire [15:0] rpm,      // 要显示的转速（滤波后，0~1000 对应全屏高度）
+    input  wire [15:0] rpm,      // 要显示的转速（滤波后，0~1000 对应半屏高度）
+    input  wire        dir,      // 旋转方向：0 = 正转（往上），1 = 反转（往下）
     input  wire        tick,     // 1 拍：来了一个新采样点（10 ms 闸门）
     output wire        scl,
     inout  wire        sda
@@ -146,8 +149,10 @@ reg [2:0] dp = 0;          // 正在写第几页
 reg       drawing = 0;
 reg       draw_req = 0;
 
-wire [9:0] rr = (rpm > 16'd1000) ? 16'd1000 : rpm[9:0];   // 限幅
-wire [5:0] yy = 6'd63 - (rr >> 4);                        // rpm 1000 -> y=1，rpm 0 -> y=63
+wire [9:0] rr    = (rpm > 16'd1000) ? 16'd1000 : rpm[9:0]; // 限幅 0~1000
+wire [5:0] amp   = rr >> 5;                                // 0~31 行：半屏幅度，右移实现、零 DSP
+wire [6:0] yy    = dir ? (7'd32 + {1'b0, amp})             // 反转：从中间往画（32 -> 63）
+                       : (7'd32 - {1'b0, amp});            // 正转：从中间往上画（32 -> 1）
 wire [2:0] y_page = yy[5:3];
 wire [2:0] y_bit  = yy[2:0];
 

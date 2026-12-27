@@ -90,13 +90,13 @@
       <div class="d">A/B 四沿全计，分辨率 ×4，谁先跳变即判定转向</div></div>
     <div class="arrow">›</div>
     <div class="step"><div class="n">STEP 3</div><div class="t">位置与测速</div>
-      <div class="d">Z 相零位校准圈数，M 法测速 + 四点滑动平均</div></div>
+      <div class="d">四倍频累计位置与圈数，M 法测速 + 四点滑动平均</div></div>
     <div class="arrow">›</div>
     <div class="step"><div class="n">STEP 4</div><div class="t">三类判别</div>
       <div class="d">超速 / 脉冲丢失 / 相位异常，锁存并声光报警</div></div>
     <div class="arrow">›</div>
-    <div class="step"><div class="n">STEP 5</div><div class="t">三路输出</div>
-      <div class="d">数码管 + OLED 滚动波形 + UART 上传上位机</div></div>
+    <div class="step"><div class="n">STEP 5</div><div class="t">多路输出</div>
+      <div class="d">十进制数码管 + 中位基线 OLED + 蜂鸣器 + UART 上传</div></div>
   </div>
 
   <div class="sec-title">实 测 指 标</div>
@@ -105,8 +105,8 @@
       <div class="k">真机实测最高转速<br>（电机额定 600）</div></div>
     <div class="card"><div class="v">3054</div><div class="u">帧 / 30 秒</div>
       <div class="k">连续上传校验和<br>全部正确，零丢帧</div></div>
-    <div class="card"><div class="v">2.09</div><div class="u">% LUT</div>
-      <div class="k">资源占用极低<br>DSP 单元零消耗</div></div>
+    <div class="card"><div class="v">2.90</div><div class="u">% LUT</div>
+      <div class="k">最新资源占用极低<br>DSP 单元零消耗</div></div>
     <div class="card"><div class="v">25k</div><div class="u">转 / 分 上限</div>
       <div class="k">扫频标定至崩溃点<br>低速下限 5 转/分</div></div>
   </div>
@@ -114,9 +114,9 @@
   <div class="two">
     <div class="panel">
       <h3>三 类 故 障 判 据</h3>
-      <div class="item"><div class="dot"></div><div class="txt"><b>超速预警</b>　转速越过在线可改阈值即报警并锁存，实测阈值改为 400 后于 287 转/分触发。</div></div>
-      <div class="item"><div class="dot"></div><div class="txt"><b>脉冲丢失</b>　以 Z 相为零位基准，核对每圈计数是否等于额定线数 ×4；断线、接触不良立即现形。</div></div>
-      <div class="item"><div class="dot"></div><div class="txt"><b>相位异常</b>　A/B 由相差四分之一周期退化为同相或反相时判定非法跳变。</div></div>
+      <div class="item"><div class="dot"></div><div class="txt"><b>超速预警</b>　转速越过在线可改阈值（当前设为 500 转/分），蜂鸣器实时鸣叫、降回即停；LED 与状态字节锁存报警。</div></div>
+      <div class="item"><div class="dot"></div><div class="txt"><b>脉冲丢失</b>　代码内含 Z 相零位间隔计数判据；真机 Z 相未接，该条降级，由 A/B 相位异常覆盖。</div></div>
+      <div class="item"><div class="dot"></div><div class="txt"><b>相位异常</b>　A/B 两相同一拍同时跳变即判非法，点亮丢脉冲灯并置位状态字节 bit1；断线、干扰立即现形。</div></div>
       <div class="item"><div class="dot"></div><div class="txt"><b>解除武装式清报警</b>　清除后若故障仍在会立刻重新置位，绝不掩盖真实故障。</div></div>
     </div>
     <div class="panel">

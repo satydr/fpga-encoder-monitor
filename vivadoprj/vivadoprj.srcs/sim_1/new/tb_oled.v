@@ -5,6 +5,7 @@ module tb_oled;
 reg clk = 0;
 reg rst = 1;
 reg [15:0] rpm = 16'd0;
+reg dir = 1'b0;      // 0 = 正转（往上），1 = 反转（往下）
 reg tick = 0;
 wire scl;
 wire sda;
@@ -13,7 +14,7 @@ oled_ssd1306 #(
     .BOOT_CYCLES(24'd500),      // 仿真里把上电等待缩到 500 拍
     .GAP_CYCLES (24'd2000)
 ) uut (
-    .clk(clk), .rst(rst), .rpm(rpm), .tick(tick), .scl(scl), .sda(sda)
+    .clk(clk), .rst(rst), .rpm(rpm), .dir(dir), .tick(tick), .scl(scl), .sda(sda)
 );
 
 always #5 clk = ~clk;
@@ -71,7 +72,7 @@ always @(posedge clk) begin
             if (trans_n == 3 && byte_n <= 3)                    // 第一屏开头
                 $display("      data1 [%0d] = %02h", byte_n - 1, rx_byte);
             if (trans_n == 5 && byte_n == 388)                  // 第二屏：波形点所在字节
-                $display("      WAVE PIXEL = %02h (expect 80)", rx_byte);
+                $display("      WAVE PIXEL = %02h (expect 01)", rx_byte);
         end else begin
             rx_byte <= {rx_byte[6:0], sda};
         end
@@ -83,9 +84,10 @@ always @(posedge clk) begin
     end
 end
 
-// ---------- 在第一屏刷屏途中塞一个采样点：rpm=512 -> y=31 -> page3 bit7 ----------
+// ---------- 在第一屏刷屏途中塞一个采样点 ----------
+// 正转 rpm=256 -> amp=8 -> y=32-8=24 -> page3 bit0 -> 0x01
 always @(posedge clk) begin
-    if (trans_n == 3 && byte_n == 200) rpm <= 16'd512;
+    if (trans_n == 3 && byte_n == 200) rpm <= 16'd256;
 end
 reg tick_d = 0;
 always @(posedge clk) begin
