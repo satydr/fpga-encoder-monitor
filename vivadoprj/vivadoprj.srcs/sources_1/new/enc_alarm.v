@@ -19,7 +19,7 @@
 //  这样改还有个好处：按键清报警（S0）也一并受益，不再有"按了没反应"的情况。
 // =============================================================================
 module enc_alarm #(
-    parameter integer SPEED_MAX_INIT = 700,  // 上电默认超速阈值（转/分）
+    parameter integer SPEED_MAX_INIT = 500,  // 上电默认超速阈值（转/分）
     parameter integer Z_TOL_INIT    = 200   // 上电默认 Z 相周期容差（计数）
 )(
     input  wire        clk,

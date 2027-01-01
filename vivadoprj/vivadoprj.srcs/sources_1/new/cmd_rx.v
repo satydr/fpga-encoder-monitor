@@ -55,7 +55,7 @@ always @(posedge clk) begin
         b_dh       <= 8'd0;
         b_dl       <= 8'd0;
         b_sum      <= 8'd0;
-        speed_limit<= 16'd700;
+        speed_limit<= 16'd500;
         z_gap_tol  <= 16'd200;
         clr_pulse  <= 1'b0;
         ack_pulse  <= 1'b0;
